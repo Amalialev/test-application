@@ -4,9 +4,14 @@ import type { AppState } from '../store';
 import { emptyState, todayISO } from '../store';
 import { callAI } from '../ai';
 
-type Props = { state: AppState; setState: Dispatch<SetStateAction<AppState>> };
+type Props = {
+  state: AppState;
+  setState: Dispatch<SetStateAction<AppState>>;
+  email: string | null;
+  onSignOut?: () => void;
+};
 
-export default function Settings({ state, setState }: Props) {
+export default function Settings({ state, setState, email, onSignOut }: Props) {
   const [pass, setPass] = useState(state.passcode);
   const [status, setStatus] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
@@ -45,7 +50,8 @@ export default function Settings({ state, setState }: Props) {
   };
 
   const wipe = () => {
-    if (!window.confirm('למחוק את כל הנתונים במכשיר הזה? הפעולה אינה הפיכה. מומלץ קודם לייצא.')) return;
+    const where = email ? 'גם בחשבון ובענן' : 'במכשיר הזה';
+    if (!window.confirm(`למחוק את כל הנתונים ${where}? הפעולה אינה הפיכה. מומלץ קודם לייצא.`)) return;
     setState(emptyState);
     setPass('');
     setStatus('כל הנתונים במכשיר נמחקו.');
@@ -56,7 +62,19 @@ export default function Settings({ state, setState }: Props) {
       <h2>הגדרות ופרטיות</h2>
 
       <div className="card">
-        <h3>קוד גישה</h3>
+        <h3>חשבון וסנכרון</h3>
+        {email ? (
+          <>
+            <p>מחוברת כ-<strong>{email}</strong>. הנתונים מסתנכרנים לענן ונגישים מכל מכשיר.</p>
+            {onSignOut && <button className="ghost" onClick={onSignOut}>התנתקות</button>}
+          </>
+        ) : (
+          <p className="muted">מצב מקומי: הנתונים נשמרים רק במכשיר הזה. כדי לתרגל מהנייד, יש להתחבר מחשבון.</p>
+        )}
+      </div>
+
+      <div className="card">
+        <h3>קוד גישה לשרת ה-AI</h3>
         <p className="muted">
           אם הוגדר APP_PASSCODE בשרת, יש להזין את הקוד כאן כדי שבקשות ה-AI יתקבלו. הקוד נשמר רק במכשיר הזה.
         </p>
@@ -74,7 +92,8 @@ export default function Settings({ state, setState }: Props) {
       <div className="card">
         <h3>מה נשמר, איפה ולמי נשלח</h3>
         <ul>
-          <li>כל הנתונים (אבחון, תרגולים, יומן, ניתוחים) נשמרים בדפדפן של המכשיר הזה בלבד. אין שמירה בשרת בגרסה הזו.</li>
+          <li>במצב מחובר: הנתונים (אבחון, תרגולים, יומן, ניתוחים) נשמרים ב-Supabase, בשורה אחת לכל משתמשת, וגישה אליהם רק דרך החשבון שלך (RLS). עותק מקומי נשמר במכשיר כמטמון ונמחק בהתנתקות.</li>
+          <li>במצב מקומי: הנתונים נשמרים בדפדפן של המכשיר בלבד.</li>
           <li>בתרגול ובניתוח, הטקסט נשלח לשרת ה-Netlify של האפליקציה, ומשם למודל ה-AI של Anthropic. מפתח ה-API לא נחשף לדפדפן.</li>
           <li>לפני שליחת תוכן של מתאמנת אמיתית יש לוודא שההרשאה קיימת, ולבדוק ידנית את הטקסט. הסרה אוטומטית אינה מבטיחה הסרה מלאה.</li>
           <li>לפני שימוש בתוכן אמיתי, יש לבדוק את תנאי השימוש וההגדרות של ספק ה-API ולקבוע בהתאם.</li>
